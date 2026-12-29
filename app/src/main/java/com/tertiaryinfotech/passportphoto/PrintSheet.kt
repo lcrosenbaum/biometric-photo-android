@@ -41,8 +41,8 @@ object PrintSheet {
     /** Choices offered to the user: 1 up to the maximum that fits. */
     fun countOptions(spec: PhotoSpec): List<Int> = (1..maxCount(spec)).toList()
 
-    /** Two per sheet by default: easy to cut, and what most passport offices ask for. */
-    fun defaultCount(spec: PhotoSpec): Int = min(2, maxCount(spec))
+    /** Four per sheet by default (2×2 grid on 10 × 15 cm / 4 × 6 in photo kiosk paper). */
+    fun defaultCount(spec: PhotoSpec): Int = min(4, maxCount(spec))
 
     /** The tightest grid holding [count] photos, portrait sheet preferred. */
     fun layout(spec: PhotoSpec, count: Int): Layout {

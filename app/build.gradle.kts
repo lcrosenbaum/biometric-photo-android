@@ -17,7 +17,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.tertiaryinfotech.passportphotoapp"
+        applicationId = "de.lars.passbild"
         minSdk = 24
         targetSdk = 36
         versionCode = 5

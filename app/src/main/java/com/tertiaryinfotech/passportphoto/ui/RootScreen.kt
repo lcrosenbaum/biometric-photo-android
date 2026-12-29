@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Settings
@@ -28,11 +27,10 @@ import com.tertiaryinfotech.passportphoto.PhotoSession
 private enum class Tab(val label: String, val icon: ImageVector) {
     CREATE("Create", Icons.Filled.PhotoCamera),
     PHOTO("Photo", Icons.Filled.PhotoLibrary),
-    FEEDBACK("Feedback", Icons.AutoMirrored.Filled.Chat),
     SETTINGS("Settings", Icons.Filled.Settings),
 }
 
-/** Root bottom navigation: Create, Photo, Feedback and Settings. The editor covers everything. */
+/** Root bottom navigation: Create, Photo and Settings. The editor covers everything. */
 @Composable
 fun RootScreen(model: AppModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.CREATE) }
@@ -58,7 +56,6 @@ fun RootScreen(model: AppModel) {
                 when (tab) {
                     Tab.CREATE -> CreateScreen(model.createSession, onEdit = { editing = it })
                     Tab.PHOTO -> PhotosScreen(model, onEdit = { editing = it }, onCreate = { tab = Tab.CREATE })
-                    Tab.FEEDBACK -> FeedbackScreen()
                     Tab.SETTINGS -> SettingsScreen(model)
                 }
             }

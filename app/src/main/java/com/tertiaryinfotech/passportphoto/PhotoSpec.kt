@@ -52,6 +52,11 @@ data class PhotoSpec(
         const val DPI = 300.0
         private const val MM_PER_INCH = 25.4
 
+        val GERMANY = PhotoSpec(
+            "DE", "Germany (Führerschein)", "🇩🇪", 35.0, 45.0, 0.755, 0.58,
+            EditPolicy.STRICT, "plain light grey or white",
+            "https://www.bundesdruckerei.de/de/system/files/dokumente/pdf/Fotomustertafel-72dpi.pdf",
+        )
         val SINGAPORE = PhotoSpec(
             "SG", "Singapore", "🇸🇬", 35.0, 45.0, 0.72, 0.55,
             EditPolicy.STRICT, "plain white", "https://www.ica.gov.sg/photo-guidelines",
@@ -93,13 +98,13 @@ data class PhotoSpec(
             EditPolicy.ALLOWED, "plain white",
         )
 
-        /** All supported countries, Singapore first (default). */
+        /** All supported countries, Germany (Führerschein) first (default). */
         val ALL = listOf(
-            SINGAPORE, UNITED_STATES, UNITED_KINGDOM, SCHENGEN, AUSTRALIA,
+            GERMANY, SINGAPORE, UNITED_STATES, UNITED_KINGDOM, SCHENGEN, AUSTRALIA,
             CANADA, INDIA, CHINA, JAPAN, MALAYSIA,
         )
 
-        val DEFAULT = SINGAPORE
+        val DEFAULT = GERMANY
 
         fun byId(id: String?): PhotoSpec = ALL.firstOrNull { it.id == id } ?: DEFAULT
     }
