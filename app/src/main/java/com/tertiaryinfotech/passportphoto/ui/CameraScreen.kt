@@ -6,17 +6,21 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview as CameraPreview
+import androidx.camera.core.ZoomState
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,15 +44,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -56,15 +64,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.tertiaryinfotech.passportphoto.CaptureGuidance
 import com.tertiaryinfotech.passportphoto.LiveFaceCoach
+import java.util.Locale
 import java.util.concurrent.Executors
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.math.abs
 
 /** Full-screen camera with an oval head-positioning guide (front camera by default). */
 @Composable
@@ -117,7 +129,20 @@ fun CameraScreen(
             .also { it.setAnalyzer(analysisExecutor, LiveFaceCoach(faceDetector) { g -> guidance = g }) }
     }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var boundCamera by remember { mutableStateOf<Camera?>(null) }
+    var zoomRatio by remember { mutableFloatStateOf(1f) }
+    var minZoom by remember { mutableFloatStateOf(1f) }
+    var maxZoom by remember { mutableFloatStateOf(1f) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+
+    fun applyZoom(target: Float) {
+        val cam = boundCamera ?: return
+        val state = cam.cameraInfo.zoomState.value
+        val lo = state?.minZoomRatio ?: minZoom
+        val hi = state?.maxZoomRatio ?: maxZoom
+        val clamped = target.coerceIn(lo, hi)
+        cam.cameraControl.setZoomRatio(clamped)
+    }
 
     // (Re)bind the camera whenever permission or lens direction changes.
     LaunchedEffect(hasPermission, useFrontCamera) {
@@ -142,7 +167,7 @@ fun CameraScreen(
         }
         try {
             provider.unbindAll()
-            try {
+            boundCamera = try {
                 provider.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture, analysis)
             } catch (_: Exception) {
                 // Some devices cannot run three use cases at once: drop the live coach.
@@ -151,11 +176,41 @@ fun CameraScreen(
             }
         } catch (_: Exception) {
             // Device without the requested lens; fall back to whatever binds.
+            boundCamera = null
+        }
+    }
+
+    // Observe the active lens's zoom range and reset zoom to 1× on lens switch.
+    DisposableEffect(boundCamera) {
+        val cam = boundCamera
+        if (cam == null) {
+            minZoom = 1f
+            maxZoom = 1f
+            zoomRatio = 1f
+            onDispose {}
+        } else {
+            val liveData = cam.cameraInfo.zoomState
+            val initial = liveData.value
+            if (initial != null) {
+                minZoom = initial.minZoomRatio
+                maxZoom = initial.maxZoomRatio
+                val defaultZoom = 1f.coerceIn(initial.minZoomRatio, initial.maxZoomRatio)
+                cam.cameraControl.setZoomRatio(defaultZoom)
+                zoomRatio = defaultZoom
+            }
+            val observer = Observer<ZoomState> { state ->
+                minZoom = state.minZoomRatio
+                maxZoom = state.maxZoomRatio
+                zoomRatio = state.zoomRatio
+            }
+            liveData.observe(lifecycleOwner, observer)
+            onDispose { liveData.removeObserver(observer) }
         }
     }
 
     DisposableEffect(Unit) {
         onDispose {
+            boundCamera = null
             cameraProvider?.unbindAll()
             analysis.clearAnalyzer()
             analysisExecutor.shutdown()
@@ -163,10 +218,25 @@ fun CameraScreen(
         }
     }
 
+    val currentZoomRatio by rememberUpdatedState(zoomRatio)
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (hasPermission) {
-            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
-            OvalGuide(ready = guidance.ready)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(boundCamera) {
+                        detectTransformGestures { _, _, gestureZoom, _ ->
+                            if (gestureZoom != 1f) {
+                                val base = boundCamera?.cameraInfo?.zoomState?.value?.zoomRatio ?: currentZoomRatio
+                                applyZoom(base * gestureZoom)
+                            }
+                        }
+                    }
+            ) {
+                AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+                OvalGuide(ready = guidance.ready)
+            }
         } else {
             Column(
                 Modifier.fillMaxSize().padding(32.dp),
@@ -222,6 +292,14 @@ fun CameraScreen(
                     .padding(horizontal = 14.dp, vertical = 8.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
+            if (hasPermission && maxZoom > minZoom + 0.05f) {
+                ZoomControls(
+                    zoomRatio = zoomRatio,
+                    minZoom = minZoom,
+                    maxZoom = maxZoom,
+                    onSelectZoom = ::applyZoom,
+                )
+            }
             if (hasPermission) {
                 ShutterButton {
                     imageCapture.takePicture(
@@ -240,6 +318,61 @@ fun CameraScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ZoomControls(
+    zoomRatio: Float,
+    minZoom: Float,
+    maxZoom: Float,
+    onSelectZoom: (Float) -> Unit,
+) {
+    val presets = remember(minZoom, maxZoom) {
+        val candidates = listOf(1f, 1.5f, 2f, 3f).filter { it in minZoom..maxZoom }
+        if (candidates.size >= 2) candidates else listOf(minZoom, maxZoom)
+    }
+    val closestPreset = presets.minByOrNull { abs(it - zoomRatio) }
+    val matchedPreset = closestPreset?.takeIf { abs(it - zoomRatio) <= 0.15f }
+
+    Row(
+        modifier = Modifier
+            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50))
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        presets.forEach { preset ->
+            val selected = preset == matchedPreset
+            val label = if (abs(preset - preset.toInt()) < 0.05f) {
+                "${preset.toInt()}×"
+            } else {
+                String.format(Locale.US, "%.1f×", preset)
+            }
+            Text(
+                text = label,
+                color = if (selected) Color.Black else Color.White,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) Color.White else Color.Transparent)
+                    .clickable { onSelectZoom(preset) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+        if (matchedPreset == null) {
+            Text(
+                text = String.format(Locale.US, "%.1f×", zoomRatio),
+                color = Color.Black,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.9f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
         }
     }
 }
