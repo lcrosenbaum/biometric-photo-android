@@ -1,25 +1,24 @@
-# LahLah Passport Photo 📸 (Android)
+# Passbild DE (German Driver's License Biometric Photo)
 
-<p><a href="https://play.google.com/store/apps/details?id=com.tertiaryinfotech.passportphotoapp"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="80"></a></p>
-
-> Passport photos, right the first time: checked against official rules, cropped to an official size and laid out on a 4×6 print. **100% on-device.**
+> Adapted from [alfredang/lahlahpassportphotoapp_android](https://github.com/alfredang/lahlahpassportphotoapp_android) (commit `a522f6f`, MIT license) for personal use creating biometric *Passbilder* for a German driver's license (*Führerschein*). **100% on-device.**
 
 ![Platform](https://img.shields.io/badge/platform-Android%207%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
 ![ML Kit](https://img.shields.io/badge/Google-ML%20Kit-EA4335?logo=google&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
-[![Get it on Google Play](https://img.shields.io/badge/Google%20Play-Get%20it%20now-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.tertiaryinfotech.passportphotoapp)
 
-**[Get LahLah Passport Photo on Google Play →](https://play.google.com/store/apps/details?id=com.tertiaryinfotech.passportphotoapp)** · package `com.tertiaryinfotech.passportphotoapp`
+## Changes from Upstream
 
-<p align="center">
-  <img src="screenshot.png" alt="LahLah Passport Photo: home screen" width="300" />
-</p>
+- **Default German *Führerschein* preset** (`35 × 45 mm`, `0.755` head-height fraction, `0.58` eye-line from bottom, `EditPolicy.STRICT`, plain light grey or white background, Bundesdruckerei *Fotomustertafel* rules link).
+- **Default 2×2 print sheet** (4 copies on a 10 × 15 cm / 4 × 6 in sheet at 300 DPI with cut guides).
+- **Package ID & app name:** renamed to `de.lars.passbild` / **Passbild DE**.
+- **Removed** the upstream WhatsApp **Feedback** tab.
+- **Reproducible Nix build environment:** added `flake.nix`, `flake.lock`, and `./build-apk.sh` (JDK 17, Android SDK 36, `aapt2` override).
 
-The Android sibling of the iOS app [LahLah Passport Photo](https://apps.apple.com/app/id6782430909) — same features, built natively with Kotlin, Jetpack Compose, and Google ML Kit.
+## Upstream Overview
 
-Formerly **Tertiary Passport Photo**.
+Originally **LahLah Passport Photo** (Android sibling of [LahLah Passport Photo for iOS](https://apps.apple.com/app/id6782430909), formerly **Tertiary Passport Photo**), built natively with Kotlin, Jetpack Compose, and Google ML Kit.
 
 ## ✨ Features
 
@@ -27,9 +26,9 @@ Formerly **Tertiary Passport Photo**.
 - **Optional background replacement** using ML Kit selfie segmentation, for countries that accept it.
 - **Distraction & noise filtering** — clutter behind you is removed with a soft, graded mask edge.
 - **Face-aware cropping** that sizes and positions your head to official specifications (head height & eye line), using ML Kit face detection with real eye landmarks.
-- **Per-country sizes** — pick your country (🇸🇬 Singapore by default) and the photo is cropped to that country's official passport dimensions.
+- **Per-country sizes** — pick your country (🇩🇪 Germany *Führerschein* by default) and the photo is cropped to that country's official passport dimensions.
 - **300 DPI print-ready output** rendered at the exact pixel dimensions each authority expects (DPI stamped in EXIF).
-- **4×6 inch print sheet** — lay out 1 to 6 photos (2 by default) on a standard 4×6 print, with spacing and dashed cutting guides.
+- **4×6 inch print sheet** — lay out 1 to 6 photos (4 by default, 2×2 grid) on a standard 4×6 print, with spacing and dashed cutting guides.
 - **Per-country edit rules** — Singapore, US, UK, EU, Australia and Canada reject digitally altered photos, so for these countries the photo is kept as taken (only cropped and resized) and the app warns if you switch on background replacement. India, China, Japan and Malaysia replace the background with white by default.
 - **Photo check** — every result is checked for one face, head level and facing the camera, eyes open and a neutral expression, head size and position, even lighting, and a plain, light background, with what to fix. Links to the official rules for Singapore, the US and the UK.
 - **Live camera coach** — a one-line hint (move closer, center your face, keep your head level, look straight at the camera) and a green oval when the pose is right.
@@ -37,7 +36,6 @@ Formerly **Tertiary Passport Photo**.
 - **Photo tab** — every photo you make is kept on the device, so you can open, edit, save, share, print or delete it later.
 - **Crop, filters and background** — move, zoom and straighten, pick one of the filters, or switch background replacement on or off. Edits never touch the original, so they can be changed or undone. Filters change the person only, so a replaced background stays white.
 - **Settings** — light (default), dark or system theme, default country, whether photos are kept, delete all, privacy policy and terms.
-- **Feedback tab** — message us on WhatsApp.
 - **Privacy first** — every image is processed on-device. Nothing is uploaded.
 
 ## 📐 Supported Countries
